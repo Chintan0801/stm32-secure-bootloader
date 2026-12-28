@@ -164,6 +164,9 @@ const uint8_t APBPrescTable[8]  = {0, 0, 0, 0, 1, 2, 3, 4};
   * @param  None
   * @retval None
   */
+
+extern uint32_t g_pfnVectors[];             /* defined in startup_stm32f407xx.s */
+
 void SystemInit(void)
 {
   /* FPU settings ------------------------------------------------------------*/
@@ -181,6 +184,9 @@ void SystemInit(void)
 #else
   SCB->VTOR = FLASH_BASE; /* Default Vector Table Location at the base address of Internal Flash */
 #endif /* USER_VECT_TAB_ADDRESS */
+
+SCB->VTOR = (uint32_t)g_pfnVectors;
+
 }
 
 /**

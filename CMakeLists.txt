@@ -18,6 +18,11 @@ function(add_firmware name linker_script)
     COMMAND ${CMAKE_SIZE} ${name}.elf)
 endfunction()
 
-add_firmware(bootloader ${CMAKE_SOURCE_DIR}/bootloader/bootloader.ld bootloader/src/main.c)
+add_firmware(
+  bootloader
+  ${CMAKE_SOURCE_DIR}/bootloader/bootloader.ld
+  bootloader/src/main.c
+  bootloader/src/jump.c
+)
 add_firmware(app_slot_a ${CMAKE_SOURCE_DIR}/app/app_slot_a.ld app/src/main.c)
 add_firmware(app_slot_b ${CMAKE_SOURCE_DIR}/app/app_slot_b.ld app/src/main.c)
