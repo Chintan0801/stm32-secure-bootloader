@@ -1,6 +1,8 @@
 #include "stm32f4xx.h"
 #include "memory_map.h"
 #include "shared_ram.h"
+#include "uart.h"
+#include "log.h"
 
 int  vector_table_valid(uint32_t vt, uint32_t slot_start, uint32_t slot_end);
 void jump_to_app(uint32_t vt);
@@ -41,9 +43,32 @@ static uint32_t read_reset_cause(void)
     if (csr & RCC_CSR_IWDGRSTF) cause |= RESET_IWDG;
 
     RCC->CSR |= RCC_CSR_RMVF;    /* clear all flags so the next reset starts fresh */
-
+    
     return cause;
+}
 
+static void log_reset_cause(uint32_t c)
+{
+    log_printf("boot: reset cause:%s%s%s%s\n",
+               (c & RESET_POR)  ? " POR"  : "",
+               (c & RESET_PIN)  ? " PIN"  : "",
+               (c & RESET_SW)   ? " SW"   : "",
+               (c & RESET_IWDG) ? " IWDG" : "");
+}
+
+static const char *decision_name(uint32_t d)
+{
+    switch (d) 
+    {
+    case DECIDE_BOOT_APP:    
+        return "BOOT_APP";
+    case DECIDE_APP_REQUEST: 
+        return "APP_REQUEST";
+    case DECIDE_BUTTON:      
+        return "BUTTON";
+    default:
+        return "NO_IMAGE";
+    }
 }
 
 static int button_held(void)
@@ -60,11 +85,11 @@ static int button_held(void)
     }
 
     return pressed >= 8;                   /* mostly pressed = really held */
-
 }
 
 static void update_mode(void)
 {
+    log_printf("boot: update mode, waiting for host\n");
     for (;;)                               /* M6 will receive firmware here */
     {                             
         GPIOD->ODR ^= (1u << 13);          /* fast orange blink */
@@ -75,9 +100,14 @@ static void update_mode(void)
 int main(void)
 {
     leds_init();
+    uart_init();
     g_reset_cause = read_reset_cause();
 
+    log_printf("\nBOOT: STM32F407 bootloader v0.3\n");
+    log_reset_cause(g_reset_cause);
+
     int app_ok = vector_table_valid(SLOT_A_VT, SLOT_A_START, SLOT_A_END);
+    log_printf("boot: slot A %s\n", app_ok ? "valid" : "empty or invalid");
 
     /* The decision, in priority order */
     if (g_shared.magic == SHARED_MAGIC && g_shared.request == REQ_ENTER_UPDATE) 
@@ -97,6 +127,7 @@ int main(void)
     {
         g_decision = DECIDE_BOOT_APP;
     }
+    log_printf("boot: decision = %s\n", decision_name(g_decision));
 
     for (int i = 0; i < 6; i++)         /* 3 green blinks: "bootloader alive" */
     {          
@@ -110,6 +141,10 @@ int main(void)
         g_shared.request = REQ_NONE;
         g_shared.boot_slot = 0;            /* 0 = Slot A */
         g_shared.reset_cause = g_reset_cause;
+
+        log_printf("boot: jumping to app at 0x%08lx\n", (unsigned long)SLOT_A_VT);
+        uart_flush();
+
         GPIOD->ODR &= ~(1u << 12);
         jump_to_app(SLOT_A_VT);            /* never returns */
     }
