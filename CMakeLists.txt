@@ -5,7 +5,8 @@ set(CMSIS_CORE   ${CMAKE_SOURCE_DIR}/third_party/CMSIS_5/CMSIS/Core/Include)
 set(CMSIS_DEVICE ${CMAKE_SOURCE_DIR}/third_party/cmsis_device_f4/Include)
 set(COMMON_SRC
     ${CMAKE_SOURCE_DIR}/common/startup_stm32f407xx.s
-    ${CMAKE_SOURCE_DIR}/common/system_stm32f4xx.c)
+    ${CMAKE_SOURCE_DIR}/common/system_stm32f4xx.c
+    ${CMAKE_SOURCE_DIR}/common/shared_ram.c)
 
 # add_firmware(<name> <linker script> <source files...>) builds <name>.elf and <name>.bin
 function(add_firmware name linker_script)
