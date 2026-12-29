@@ -17,3 +17,4 @@
 #define SRAM_END               0x2001FFFFu
 #define NOINIT_START           0x2001FF00u
 #define FIRST_ERASABLE_SECTOR  2u
+#define FLASH_LIMIT            0x08100000u     /* first address after the 1 MB of flash */

@@ -7,6 +7,8 @@
 int  vector_table_valid(uint32_t vt, uint32_t slot_start, uint32_t slot_end);
 void jump_to_app(uint32_t vt);
 
+void flash_test_command(char c);
+
 /* Reset causes (bit flags, so several can be set at once) */
 #define RESET_POR   (1u << 0)   /* power-on */
 #define RESET_PIN   (1u << 1)   /* reset pin / black button */
@@ -28,8 +30,8 @@ static void delay(volatile uint32_t n) { while (n--) { } }
 static void leds_init(void)
 {
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN;
-    GPIOD->MODER &= ~((3u << (12 * 2)) | (3u << (13 * 2)));
-    GPIOD->MODER |=  ((1u << (12 * 2)) | (1u << (13 * 2)));   /* PD12 green, PD13 orange = outputs */
+    GPIOD->MODER &= ~((3u << (12 * 2)) | (3u << (13 * 2)) | (3u << (14 * 2)));
+    GPIOD->MODER |=  ((1u << (12 * 2)) | (1u << (13 * 2)) | (1u << (14 * 2)));   /* PD12 green, PD13 orange = outputs */
 }
 
 static uint32_t read_reset_cause(void)
@@ -87,13 +89,27 @@ static int button_held(void)
     return pressed >= 8;                   /* mostly pressed = really held */
 }
 
+// static void update_mode(void)
+// {
+//     log_printf("boot: update mode, waiting for host\n");
+//     for (;;)                               /* M6 will receive firmware here */
+//     {                             
+//         GPIOD->ODR ^= (1u << 13);          /* fast orange blink */
+//         delay(200000);
+//     }
+// }
+
 static void update_mode(void)
 {
     log_printf("boot: update mode, waiting for host\n");
-    for (;;)                               /* M6 will receive firmware here */
-    {                             
-        GPIOD->ODR ^= (1u << 13);          /* fast orange blink */
-        delay(200000);
+    flash_test_command('?');                     /* prints the key list */
+    for (;;) {
+        GPIOD->ODR ^= (1u << 13);                /* orange blink */
+        for (int i = 0; i < 20; i++) {           /* check for a key every few ms */
+            delay(10000);
+            int c = uart_getc_nonblocking();
+            if (c > 0) flash_test_command((char)c);
+        }
     }
 }
 

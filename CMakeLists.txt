@@ -8,7 +8,8 @@ set(COMMON_SRC
     ${CMAKE_SOURCE_DIR}/common/system_stm32f4xx.c
     ${CMAKE_SOURCE_DIR}/common/shared_ram.c
     ${CMAKE_SOURCE_DIR}/common/uart.c
-    ${CMAKE_SOURCE_DIR}/common/log.c)
+    ${CMAKE_SOURCE_DIR}/common/log.c
+    ${CMAKE_SOURCE_DIR}/common/flash.c)
 
 # add_firmware(<name> <linker script> <source files...>) builds <name>.elf and <name>.bin
 function(add_firmware name linker_script)
@@ -22,10 +23,10 @@ function(add_firmware name linker_script)
 endfunction()
 
 add_firmware(
-  bootloader
-  ${CMAKE_SOURCE_DIR}/bootloader/bootloader.ld
+  bootloader ${CMAKE_SOURCE_DIR}/bootloader/bootloader.ld
   bootloader/src/main.c
   bootloader/src/jump.c
+  bootloader/src/flash_test.c
 )
 add_firmware(app_slot_a ${CMAKE_SOURCE_DIR}/app/app_slot_a.ld app/src/main.c)
 add_firmware(app_slot_b ${CMAKE_SOURCE_DIR}/app/app_slot_b.ld app/src/main.c)
